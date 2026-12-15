@@ -46,7 +46,8 @@ import com.nattv.app.ui.theme.SoftWhite
 private enum class Destination(val label: String) {
     TONIGHT("What's On Tonight"), LIVE("Live TV"), GUIDE("TV Guide"),
     MOVIES("Movies"), SERIES("Series"), FAVORITES("Favorites"),
-    SEARCH("Search"), SETTINGS("Settings"), XMLTV_SETUP("XMLTV Guide Setup"), MORE("More")
+    SEARCH("Search"), SETTINGS("Settings"), IPTV_SETUP("Add IPTV Account"),
+    XMLTV_SETUP("XMLTV Guide Setup"), MORE("More")
 }
 
 @Composable
@@ -55,24 +56,19 @@ fun NATTVApp() {
     val isTv = (configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) ==
         Configuration.UI_MODE_TYPE_TELEVISION
     var selectedName by rememberSaveable { mutableStateOf(Destination.TONIGHT.name) }
-    val selected = Destination.entries.firstOrNull { it.name == selectedName }
-        ?: Destination.TONIGHT
+    val selected = Destination.entries.firstOrNull { it.name == selectedName } ?: Destination.TONIGHT
 
     Surface(Modifier.fillMaxSize(), color = Obsidian, contentColor = SoftWhite) {
         if (isTv) {
             Row(Modifier.fillMaxSize()) {
                 Column(
-                    modifier = Modifier.width(230.dp).fillMaxHeight()
-                        .background(Panel).padding(20.dp),
+                    modifier = Modifier.width(230.dp).fillMaxHeight().background(Panel).padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Brand()
                     Spacer(Modifier.padding(top = 4.dp))
                     Destination.entries.forEach { destination ->
-                        TextButton(
-                            onClick = { selectedName = destination.name },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+                        TextButton(onClick = { selectedName = destination.name }, modifier = Modifier.fillMaxWidth()) {
                             Text(
                                 text = if (selected == destination) "◆  ${destination.label}" else destination.label,
                                 color = if (selected == destination) Gold else SoftWhite
@@ -80,21 +76,14 @@ fun NATTVApp() {
                         }
                     }
                 }
-                ScreenContent(selected, Modifier.weight(1f).fillMaxSize()) {
-                    selectedName = it.name
-                }
+                ScreenContent(selected, Modifier.weight(1f).fillMaxSize()) { selectedName = it.name }
             }
         } else {
             Column(Modifier.fillMaxSize()) {
-                ScreenContent(selected, Modifier.weight(1f).fillMaxWidth()) {
-                    selectedName = it.name
-                }
+                ScreenContent(selected, Modifier.weight(1f).fillMaxWidth()) { selectedName = it.name }
                 NavigationBar(containerColor = Panel) {
-                    val phoneDestinations = listOf(
-                        Destination.TONIGHT, Destination.LIVE, Destination.GUIDE,
-                        Destination.FAVORITES, Destination.MORE
-                    )
-                    phoneDestinations.forEach { destination ->
+                    listOf(Destination.TONIGHT, Destination.LIVE, Destination.GUIDE,
+                        Destination.FAVORITES, Destination.MORE).forEach { destination ->
                         NavigationBarItem(
                             selected = selected == destination,
                             onClick = { selectedName = destination.name },
@@ -124,12 +113,10 @@ private fun Brand() {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = "N", color = Obsidian, fontWeight = FontWeight.Black,
-            modifier = Modifier.background(Gold, RoundedCornerShape(9.dp))
-                .padding(horizontal = 11.dp, vertical = 5.dp)
+            modifier = Modifier.background(Gold, RoundedCornerShape(9.dp)).padding(horizontal = 11.dp, vertical = 5.dp)
         )
         Spacer(Modifier.width(10.dp))
-        Text("NAT TV", color = Gold, style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold)
+        Text("NAT TV", color = Gold, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -144,57 +131,60 @@ private fun ScreenContent(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         if (destination == Destination.TONIGHT) Brand()
-        Text(destination.label, style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.SemiBold)
-        if (destination == Destination.XMLTV_SETUP) {
-            XmlTvSetupScreen()
-        } else {
-            Text(
-                text = when (destination) {
-                    Destination.TONIGHT -> "Your evening entertainment, gathered in one place."
-                    Destination.LIVE -> "Your live channels will appear here after an IPTV account is added."
-                    Destination.GUIDE -> "Browse what's live now and what's coming up in your TV guide."
-                    Destination.MOVIES -> "Your movie library will appear here."
-                    Destination.SERIES -> "Your series and episodes will appear here."
-                    Destination.FAVORITES -> "Your favorites from all connected accounts will appear here."
-                    Destination.SEARCH -> "Search live TV, movies, series and program listings."
-                    Destination.SETTINGS -> "Manage accounts, playback, appearance and parental controls."
-                    Destination.MORE -> "More from NAT TV"
-                    Destination.XMLTV_SETUP -> ""
-                },
-                color = Muted, style = MaterialTheme.typography.bodyLarge
-            )
-            if (destination == Destination.SETTINGS) {
-                TextButton(onClick = { onNavigate(Destination.XMLTV_SETUP) }) {
-                    Text("Set up XMLTV programme guide", color = Gold,
-                        style = MaterialTheme.typography.titleMedium)
-                }
-            }
-            if (destination == Destination.MORE) {
-                listOf(Destination.MOVIES, Destination.SERIES, Destination.SEARCH,
-                    Destination.SETTINGS).forEach { item ->
-                    TextButton(onClick = { onNavigate(item) }) {
-                        Text(item.label, color = Gold, style = MaterialTheme.typography.titleMedium)
-                    }
-                }
-            }
-            if (destination == Destination.TONIGHT) {
+        Text(destination.label, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold)
+
+        when (destination) {
+            Destination.IPTV_SETUP -> IptvSetupScreen()
+            Destination.XMLTV_SETUP -> XmlTvSetupScreen()
+            Destination.TONIGHT -> {
+                Text("Your evening entertainment, gathered in one place.", color = Muted)
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Panel),
                     shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("WELCOME TO NAT TV", color = Gold,
-                            style = MaterialTheme.typography.labelLarge)
-                        Text("Your entertainment hub is ready for its first connection.",
-                            color = SoftWhite, style = MaterialTheme.typography.titleMedium)
-                        Text("Next: add an authorized M3U playlist or Xtream Codes account.",
-                            color = Muted)
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("WELCOME TO NAT TV", color = Gold, style = MaterialTheme.typography.labelLarge)
+                        Text("Connect your authorized IPTV provider to load your channels.", color = SoftWhite)
+                        Text("Supports Xtream Codes login and M3U playlist links.", color = Muted)
+                        TextButton(onClick = { onNavigate(Destination.IPTV_SETUP) }) {
+                            Text("Add IPTV Account", color = Gold, style = MaterialTheme.typography.titleMedium)
+                        }
                     }
                 }
             }
+            Destination.LIVE -> {
+                Text("Connect your IPTV provider to load live channels.", color = Muted)
+                TextButton(onClick = { onNavigate(Destination.IPTV_SETUP) }) {
+                    Text("Add IPTV Account", color = Gold, style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            Destination.GUIDE -> {
+                Text("Connect your XMLTV programme guide to see listings.", color = Muted)
+                TextButton(onClick = { onNavigate(Destination.XMLTV_SETUP) }) {
+                    Text("Set up XMLTV guide", color = Gold, style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            Destination.SETTINGS -> {
+                Text("Manage IPTV accounts and programme guide connections.", color = Muted)
+                TextButton(onClick = { onNavigate(Destination.IPTV_SETUP) }) {
+                    Text("Add or test IPTV account", color = Gold)
+                }
+                TextButton(onClick = { onNavigate(Destination.XMLTV_SETUP) }) {
+                    Text("Set up XMLTV programme guide", color = Gold)
+                }
+            }
+            Destination.MORE -> {
+                Text("More from NAT TV", color = Muted)
+                listOf(Destination.IPTV_SETUP, Destination.MOVIES, Destination.SERIES,
+                    Destination.SEARCH, Destination.SETTINGS, Destination.XMLTV_SETUP).forEach { item ->
+                    TextButton(onClick = { onNavigate(item) }) { Text(item.label, color = Gold) }
+                }
+            }
+            Destination.MOVIES -> Text("Your movie library will appear here.", color = Muted)
+            Destination.SERIES -> Text("Your series and episodes will appear here.", color = Muted)
+            Destination.FAVORITES -> Text("Your favorites will appear here.", color = Muted)
+            Destination.SEARCH -> Text("Search live TV, movies, series and programme listings.", color = Muted)
         }
     }
 }
