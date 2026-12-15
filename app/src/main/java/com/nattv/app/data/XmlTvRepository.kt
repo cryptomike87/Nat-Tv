@@ -42,7 +42,7 @@ class XmlTvRepository {
             requestMethod = "GET"
             connectTimeout = 15_000
             readTimeout = 30_000
-            instanceFollowRedirects = true
+            instanceFollowRedirects = false
             setRequestProperty("Accept", "application/xml, text/xml, application/gzip, */*")
             setRequestProperty("Accept-Encoding", "gzip")
             setRequestProperty("User-Agent", "NAT-TV/0.1")
