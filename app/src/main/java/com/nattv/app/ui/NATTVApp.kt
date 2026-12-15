@@ -189,7 +189,7 @@ fun NATTVApp() {
             Column(Modifier.fillMaxSize()) {
                 PageBody(
                     page, saved, activeChannel, player, search, { search = it },
-                    selectedGroup, { selectedGroup = it }, loadingRefresh, refreshMessage,
+                    selectedGroup, { selectedGroup = it }, loadingRefresh, refreshMessage, ::refreshNow,
                     onNavigate = { page = it },
                     onPlay = ::play,
                     onToggleFavorite = { channel ->
