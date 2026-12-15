@@ -37,7 +37,7 @@ class IptvRefreshWorker(
                         streamUrl = channel.streamUrl,
                         logoUrl = channel.logoUrl,
                         groupName = channel.category,
-                        tvgId = channel.id,
+                        tvgId = channel.tvgId,
                         isFavorite = old?.isFavorite ?: false
                     )
                 }
