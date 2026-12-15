@@ -13,7 +13,8 @@ data class IptvChannel(
     val name: String,
     val streamUrl: String,
     val logoUrl: String? = null,
-    val category: String? = null
+    val category: String? = null,
+    val tvgId: String? = null
 )
 
 data class IptvConnectionResult(
@@ -43,11 +44,12 @@ class IptvRepository {
                 tvgId = attribute(line, "tvg-id")
             } else if (!line.startsWith("#") && line.startsWith("http", true)) {
                 channels += IptvChannel(
-                    id = tvgId?.takeIf { it.isNotBlank() } ?: line,
+                    id = line,
                     name = name.ifBlank { "Channel ${channels.size + 1}" },
                     streamUrl = line,
                     logoUrl = logo,
-                    category = category
+                    category = category,
+                    tvgId = tvgId?.takeIf { it.isNotBlank() }
                 )
                 name = ""
                 logo = null
@@ -91,11 +93,12 @@ class IptvRepository {
                 val category = categories[categoryId]
                 add(
                     IptvChannel(
-                        id = item.optString("epg_channel_id").ifBlank { streamId },
+                        id = streamId,
                         name = item.optString("name").ifBlank { "Channel $streamId" },
                         streamUrl = "$base/live/${encode(username.trim())}/${encode(password)}/$streamId.ts",
                         logoUrl = item.optString("stream_icon").takeIf { it.startsWith("http") },
-                        category = category
+                        category = category,
+                        tvgId = item.optString("epg_channel_id").takeIf { it.isNotBlank() }
                     )
                 )
                 require(size <= MAX_CHANNELS) { "Provider returned more than $MAX_CHANNELS live channels." }
