@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -345,22 +348,52 @@ private fun PageBody(
                     Text("No programme listings loaded. Add your provider's XMLTV guide URL.", color = Muted)
                     Button(onClick = { onNavigate(NatPage.EPG_SETUP) }) { Text("Set up XMLTV Guide") }
                 } else {
-                    Text("Now and next listings. Times are shown in your device's local timezone.", color = Muted)
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Programme schedule for the next six hours. Scroll sideways to see later programmes.", color = Muted)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("CHANNEL", modifier = Modifier.width(150.dp), color = Gold, fontWeight = FontWeight.Bold)
+                        Text("PROGRAMMES  •  LOCAL TIME", color = Gold, fontWeight = FontWeight.Bold)
+                    }
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         items(saved.channels, key = { it.accountId + it.id }) { channel ->
                             val now = System.currentTimeMillis()
                             val matched = saved.programmes.filter { p ->
                                 p.channelId == channel.tvgId || p.channelId == channel.id ||
                                     p.channelId.equals(channel.name, true)
-                            }.sortedBy { it.startUtcMillis }
-                            val current = matched.firstOrNull { it.startUtcMillis <= now && it.endUtcMillis > now }
-                            val next = matched.firstOrNull { it.startUtcMillis > now }
-                            OutlinedCard(Modifier.fillMaxWidth().clickable { onPlay(channel) }) {
-                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            }.filter { it.endUtcMillis > now - 60 * 60 * 1000L &&
+                                it.startUtcMillis < now + 6 * 60 * 60 * 1000L }
+                                .sortedBy { it.startUtcMillis }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(
+                                    Modifier.width(150.dp).clickable { onPlay(channel) }.padding(end = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
                                     Text(channel.name, color = Gold, fontWeight = FontWeight.Bold)
-                                    Text("NOW  ${current?.title ?: "No current listing"}", fontWeight = FontWeight.Medium)
-                                    current?.let { Text("${clock(it.startUtcMillis)} – ${clock(it.endUtcMillis)}", color = Muted) }
-                                    Text("NEXT  ${next?.title ?: "No upcoming listing"}", color = Muted)
+                                    Text("▶ Watch", color = Muted, style = MaterialTheme.typography.bodySmall)
+                                }
+                                Row(
+                                    Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    if (matched.isEmpty()) {
+                                        Text("No listings for this channel", color = Muted, modifier = Modifier.padding(12.dp))
+                                    } else {
+                                        matched.forEach { programme ->
+                                            val hours = (programme.endUtcMillis - programme.startUtcMillis) / 3_600_000f
+                                            val cardWidth = (hours * 150f).coerceIn(112f, 300f).dp
+                                            OutlinedCard(Modifier.width(cardWidth).heightIn(min = 82.dp)) {
+                                                Column(Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    Text(
+                                                        "${clock(programme.startUtcMillis)} – ${clock(programme.endUtcMillis)}",
+                                                        color = Gold, style = MaterialTheme.typography.labelSmall
+                                                    )
+                                                    Text(programme.title, fontWeight = FontWeight.SemiBold, maxLines = 3)
+                                                    programme.description?.let {
+                                                        Text(it, color = Muted, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
