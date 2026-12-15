@@ -46,7 +46,7 @@ import com.nattv.app.ui.theme.SoftWhite
 private enum class Destination(val label: String) {
     TONIGHT("What's On Tonight"), LIVE("Live TV"), GUIDE("TV Guide"),
     MOVIES("Movies"), SERIES("Series"), FAVORITES("Favorites"),
-    SEARCH("Search"), SETTINGS("Settings"), MORE("More")
+    SEARCH("Search"), SETTINGS("Settings"), XMLTV_SETUP("XMLTV Guide Setup"), MORE("More")
 }
 
 @Composable
@@ -146,42 +146,53 @@ private fun ScreenContent(
         if (destination == Destination.TONIGHT) Brand()
         Text(destination.label, style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.SemiBold)
-        Text(
-            text = when (destination) {
-                Destination.TONIGHT -> "Your evening entertainment, gathered in one place."
-                Destination.LIVE -> "Your live channels will appear here after an IPTV account is added."
-                Destination.GUIDE -> "Browse what's live now and what's coming up in your TV guide."
-                Destination.MOVIES -> "Your movie library will appear here."
-                Destination.SERIES -> "Your series and episodes will appear here."
-                Destination.FAVORITES -> "Your favorites from all connected accounts will appear here."
-                Destination.SEARCH -> "Search live TV, movies, series and program listings."
-                Destination.SETTINGS -> "Manage accounts, playback, appearance and parental controls."
-                Destination.MORE -> "More from NAT TV"
-            },
-            color = Muted, style = MaterialTheme.typography.bodyLarge
-        )
-        if (destination == Destination.MORE) {
-            listOf(Destination.MOVIES, Destination.SERIES, Destination.SEARCH,
-                Destination.SETTINGS).forEach { item ->
-                TextButton(onClick = { onNavigate(item) }) {
-                    Text(item.label, color = Gold, style = MaterialTheme.typography.titleMedium)
+        if (destination == Destination.XMLTV_SETUP) {
+            XmlTvSetupScreen()
+        } else {
+            Text(
+                text = when (destination) {
+                    Destination.TONIGHT -> "Your evening entertainment, gathered in one place."
+                    Destination.LIVE -> "Your live channels will appear here after an IPTV account is added."
+                    Destination.GUIDE -> "Browse what's live now and what's coming up in your TV guide."
+                    Destination.MOVIES -> "Your movie library will appear here."
+                    Destination.SERIES -> "Your series and episodes will appear here."
+                    Destination.FAVORITES -> "Your favorites from all connected accounts will appear here."
+                    Destination.SEARCH -> "Search live TV, movies, series and program listings."
+                    Destination.SETTINGS -> "Manage accounts, playback, appearance and parental controls."
+                    Destination.MORE -> "More from NAT TV"
+                    Destination.XMLTV_SETUP -> ""
+                },
+                color = Muted, style = MaterialTheme.typography.bodyLarge
+            )
+            if (destination == Destination.SETTINGS) {
+                TextButton(onClick = { onNavigate(Destination.XMLTV_SETUP) }) {
+                    Text("Set up XMLTV programme guide", color = Gold,
+                        style = MaterialTheme.typography.titleMedium)
                 }
             }
-        }
-        if (destination == Destination.TONIGHT) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Panel),
-                shape = RoundedCornerShape(18.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("WELCOME TO NAT TV", color = Gold,
-                        style = MaterialTheme.typography.labelLarge)
-                    Text("Your entertainment hub is ready for its first connection.",
-                        color = SoftWhite, style = MaterialTheme.typography.titleMedium)
-                    Text("Next: add an authorized M3U playlist or Xtream Codes account.",
-                        color = Muted)
+            if (destination == Destination.MORE) {
+                listOf(Destination.MOVIES, Destination.SERIES, Destination.SEARCH,
+                    Destination.SETTINGS).forEach { item ->
+                    TextButton(onClick = { onNavigate(item) }) {
+                        Text(item.label, color = Gold, style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+            }
+            if (destination == Destination.TONIGHT) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Panel),
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("WELCOME TO NAT TV", color = Gold,
+                            style = MaterialTheme.typography.labelLarge)
+                        Text("Your entertainment hub is ready for its first connection.",
+                            color = SoftWhite, style = MaterialTheme.typography.titleMedium)
+                        Text("Next: add an authorized M3U playlist or Xtream Codes account.",
+                            color = Muted)
+                    }
                 }
             }
         }
