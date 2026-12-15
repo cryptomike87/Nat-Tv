@@ -287,8 +287,22 @@ private fun PageBody(
                         OutlinedButton(onClick = { onNavigate(NatPage.GUIDE) }) { Text("Open TV Guide") }
                     }
                 }
+                saved.lastChannelId?.let { lastId ->
+                    saved.channels.firstOrNull { it.id == lastId }?.let { last ->
+                        Text("Continue Watching", color = Gold, fontWeight = FontWeight.SemiBold)
+                        OutlinedCard(Modifier.fillMaxWidth().clickable { onPlay(last) }) {
+                            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(last.name, fontWeight = FontWeight.Bold)
+                                    Text("Last channel played", color = Muted, style = MaterialTheme.typography.bodySmall)
+                                }
+                                Text("▶ Resume", color = Gold)
+                            }
+                        }
+                    }
+                }
                 if (saved.channels.isNotEmpty()) {
-                    Text("Recently available channels", color = Gold, fontWeight = FontWeight.SemiBold)
+                    Text("Your channels", color = Gold, fontWeight = FontWeight.SemiBold)
                     ChannelList(saved.channels.take(8), saved.programmes, onPlay, onToggleFavorite)
                 }
             }
