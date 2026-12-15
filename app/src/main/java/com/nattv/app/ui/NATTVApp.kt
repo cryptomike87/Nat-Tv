@@ -118,46 +118,20 @@ fun NATTVApp() {
     LaunchedEffect(Unit) {
         if (saved.accounts.isNotEmpty() || saved.epgUrl.isNotBlank()) {
             loadingRefresh = true
-            val updatedChannels = mutableListOf<TvChannel>()
-            saved.accounts.forEach { account ->
-                try {
-                    val channels = if (account.type == "XTREAM") {
-                        IptvRepository().loadXtream(account.serverUrl, account.username, account.password).channels
-                    } else {
-                        IptvRepository().loadM3u(account.serverUrl).channels
-                    }
-                    updatedChannels += channels.map { item ->
-                        val old = saved.channels.firstOrNull { it.accountId == account.id && it.id == item.id }
-                        TvChannel(
-                            item.id, account.id, item.name, item.streamUrl, item.logoUrl,
-                            item.category, item.id, old?.isFavorite ?: false
-                        )
-                    }
-                } catch (_: Exception) {
-                    updatedChannels += saved.channels.filter { it.accountId == account.id }
-                }
-            }
-            var programs = saved.programmes
-            if (saved.epgUrl.isNotBlank()) {
-                try {
-                    val guide = XmlTvRepository().loadGuide(
-                        saved.epgUrl,
-                        saved.epgUsername.takeIf { it.isNotBlank() },
-                        saved.epgPassword.takeIf { it.isNotBlank() }
-                    )
-                    programs = guide.programmes.map { p ->
-                        Program(
-                            "${p.channelId}_${p.startUtcMillis}", "", p.channelId,
-                            p.title, p.description, p.startUtcMillis, p.endUtcMillis
-                        )
-                    }
-                } catch (_: Exception) { }
-            }
-            persist(saved.copy(
-                channels = updatedChannels.distinctBy { it.accountId to it.id }.ifEmpty { saved.channels },
-                programmes = programs
-            ))
-            loadingRefresh = false
+            try { persist(refreshSavedState(saved)) } finally { loadingRefresh = false }
+        }
+    }
+
+    fun refreshNow() {
+        scope.launch {
+            loadingRefresh = true
+            refreshMessage = null
+            try {
+                persist(refreshSavedState(saved))
+                refreshMessage = "Channels and programme listings refreshed."
+            } catch (error: Exception) {
+                refreshMessage = error.message ?: "Refresh failed. Your saved channel list is still available."
+            } finally { loadingRefresh = false }
         }
     }
 
@@ -182,7 +156,7 @@ fun NATTVApp() {
                 }
                 PageBody(
                     page, saved, activeChannel, player, search, { search = it },
-                    selectedGroup, { selectedGroup = it }, loadingRefresh, refreshMessage,
+                    selectedGroup, { selectedGroup = it }, loadingRefresh, refreshMessage, ::refreshNow,
                     onNavigate = { page = it },
                     onPlay = ::play,
                     onToggleFavorite = { channel ->
@@ -280,6 +254,7 @@ private fun PageBody(
     onGroup: (String) -> Unit,
     loadingRefresh: Boolean,
     refreshMessage: String?,
+    onRefresh: () -> Unit,
     onNavigate: (NatPage) -> Unit,
     onPlay: (TvChannel) -> Unit,
     onToggleFavorite: (TvChannel) -> Unit,
@@ -404,6 +379,7 @@ private fun PageBody(
             NatPage.EPG_SETUP -> GuideSetup(saved, onSaveGuide)
             NatPage.SETTINGS -> {
                 Text("Your provider details and downloaded channel data are stored encrypted using Android Keystore.", color = Muted)
+                Button(onClick = onRefresh, enabled = !loadingRefresh) { Text(if (loadingRefresh) "Refreshing…" else "Refresh channels and guide") }
                 Text("Connected accounts", color = Gold, fontWeight = FontWeight.Bold)
                 if (saved.accounts.isEmpty()) Text("No IPTV accounts saved.", color = Muted)
                 saved.accounts.forEach { account ->
@@ -586,6 +562,48 @@ private fun GuideSetup(
         if (saved.programmes.isNotEmpty()) Text("${saved.programmes.size} programme entries currently saved.", color = Gold)
         Text("Guide details are encrypted on this device and refreshed automatically when online.", color = Muted, style = MaterialTheme.typography.bodySmall)
     }
+}
+
+private suspend fun refreshSavedState(saved: SavedAppState): SavedAppState {
+    val updatedChannels = mutableListOf<TvChannel>()
+    saved.accounts.forEach { account ->
+        try {
+            val loaded = if (account.type == "XTREAM") {
+                IptvRepository().loadXtream(account.serverUrl, account.username, account.password).channels
+            } else {
+                IptvRepository().loadM3u(account.serverUrl).channels
+            }
+            updatedChannels += loaded.map { item ->
+                val old = saved.channels.firstOrNull { it.accountId == account.id && it.id == item.id }
+                TvChannel(
+                    item.id, account.id, item.name, item.streamUrl, item.logoUrl,
+                    item.category, item.id, old?.isFavorite ?: false
+                )
+            }
+        } catch (_: Exception) {
+            updatedChannels += saved.channels.filter { it.accountId == account.id }
+        }
+    }
+    var programs = saved.programmes
+    if (saved.epgUrl.isNotBlank()) {
+        try {
+            val guide = XmlTvRepository().loadGuide(
+                saved.epgUrl,
+                saved.epgUsername.takeIf { it.isNotBlank() },
+                saved.epgPassword.takeIf { it.isNotBlank() }
+            )
+            programs = guide.programmes.map { p ->
+                Program(
+                    "${p.channelId}_${p.startUtcMillis}", "", p.channelId,
+                    p.title, p.description, p.startUtcMillis, p.endUtcMillis
+                )
+            }
+        } catch (_: Exception) { }
+    }
+    return saved.copy(
+        channels = updatedChannels.distinctBy { it.accountId to it.id }.ifEmpty { saved.channels },
+        programmes = programs
+    )
 }
 
 private fun clock(millis: Long): String =
