@@ -48,7 +48,7 @@ class XmlTvRepository {
             setRequestProperty("User-Agent", "NAT-TV/0.1")
             if (!username.isNullOrBlank()) {
                 val token = android.util.Base64.encodeToString(
-                    "${username.trim()}:\${password.orEmpty()}".toByteArray(Charsets.UTF_8),
+                    "${username.trim()}:${password.orEmpty()}".toByteArray(Charsets.UTF_8),
                     android.util.Base64.NO_WRAP
                 )
                 setRequestProperty("Authorization", "Basic $token")
