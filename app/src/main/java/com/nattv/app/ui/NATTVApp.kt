@@ -15,6 +15,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -56,6 +58,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import coil.compose.AsyncImage
 import com.nattv.app.data.IptvRepository
 import com.nattv.app.data.SavedAppState
 import com.nattv.app.data.SavedIptvAccount
@@ -440,6 +443,14 @@ private fun ChannelList(
                     Modifier.fillMaxWidth().clickable { onPlay(channel) }.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (!channel.logoUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = channel.logoUrl,
+                            contentDescription = "${channel.name} logo",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(46.dp).padding(end = 8.dp)
+                        )
+                    }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(channel.name, fontWeight = FontWeight.SemiBold)
                         Text(channel.groupName ?: "Live channel", color = Muted, style = MaterialTheme.typography.bodySmall)
