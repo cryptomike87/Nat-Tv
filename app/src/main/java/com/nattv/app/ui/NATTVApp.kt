@@ -501,7 +501,7 @@ private fun AccountSetup(onConnect: (SavedIptvAccount, List<TvChannel>) -> Unit)
                             mode.name, server.trim(), username.trim(), password
                         )
                         val channels = loaded.channels.map { c ->
-                            TvChannel(c.id, accountId, c.name, c.streamUrl, c.logoUrl, c.category, c.id)
+                            TvChannel(c.id, accountId, c.name, c.streamUrl, c.logoUrl, c.category, c.tvgId)
                         }
                         onConnect(account, channels)
                     } catch (error: Exception) {
@@ -576,7 +576,7 @@ private suspend fun refreshSavedState(saved: SavedAppState): SavedAppState {
                 val old = saved.channels.firstOrNull { it.accountId == account.id && it.id == item.id }
                 TvChannel(
                     item.id, account.id, item.name, item.streamUrl, item.logoUrl,
-                    item.category, item.id, old?.isFavorite ?: false
+                    item.category, item.tvgId, old?.isFavorite ?: false
                 )
             }
         } catch (_: Exception) {
